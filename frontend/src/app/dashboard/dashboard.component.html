@@ -1,75 +1,176 @@
-<div class="background-color">
-  <div class="page-container">
+<div class="page">
+  <header class="topbar">
     <div>
       <h1>Social Media Dashboard</h1>
-      <p>Track your social media performance across all platforms</p>
+      <p class="subtitle">Track your social media performance across all platforms</p>
+    </div>
+    <div class="user">
+      <span class="muted">{{ user()?.name || user()?.email }}</span>
+      <button mat-stroked-button (click)="logout()">
+        <mat-icon>logout</mat-icon> Log out
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="loading" />
+  }
+
+  @if (notice(); as n) {
+    <div class="notice" [class.error]="n.kind === 'error'" role="status">
+      <mat-icon>{{ n.kind === 'error' ? 'error_outline' : 'check_circle' }}</mat-icon>
+      <span>{{ n.text }}</span>
+      <button mat-icon-button (click)="notice.set(null)" aria-label="Dismiss">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  }
+
+  <!-- Summary -->
+  @if (totals(); as t) {
+    <section class="tiles" aria-label="Summary">
+      <div class="tile">
+        <span class="tile-label">Total followers</span>
+        <span class="tile-value" [title]="fullNumber(t.followers)">{{ compactNumber(t.followers) }}</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Average growth ({{ days() }} days)</span>
+        <span class="tile-value">
+          @if (t.average_growth !== null) {
+            {{ t.average_growth > 0 ? '+' : '' }}{{ t.average_growth }}%
+          } @else {
+            –
+          }
+        </span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Total views</span>
+        <span class="tile-value" [title]="fullNumber(t.views)">{{ compactNumber(t.views) }}</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Connected accounts</span>
+        <span class="tile-value">{{ t.accounts }}</span>
+      </div>
+    </section>
+  }
+
+  <!-- Connect -->
+  <section class="panel" aria-labelledby="connect-title">
+    <h2 id="connect-title">Connect platforms</h2>
+    <div class="connect-grid">
+      @for (p of platforms(); track p.key) {
+        <div class="connect-item" [style.--brand]="p.color">
+          <img [ngSrc]="platformIcon(p.key)" alt="" width="28" height="28" />
+          <div class="connect-text">
+            <strong>{{ p.name }}</strong>
+            @if (p.connected_accounts) {
+              <span class="status ok"><mat-icon inline>check_circle</mat-icon> {{ p.connected_accounts }} connected</span>
+            } @else if (!p.configured) {
+              <span class="status muted">Not configured</span>
+            } @else {
+              <span class="status muted">Not connected</span>
+            }
+          </div>
+          @if (p.configured) {
+            <a mat-flat-button class="connect-btn" [href]="connectUrl(p)">
+              {{ p.connected_accounts ? 'Add' : 'Connect' }}
+            </a>
+          } @else {
+            <button
+              mat-stroked-button
+              disabled
+              [matTooltip]="'Add the ' + p.name + ' app credentials to .env (see .env.example) and restart the backend.'"
+            >
+              Connect
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Accounts -->
+  <section class="panel" aria-labelledby="accounts-title">
+    <div class="panel-head">
+      <h2 id="accounts-title">Your accounts</h2>
+      @if (accounts().length) {
+        <button mat-stroked-button (click)="syncAll()" [disabled]="syncingAll()">
+          <mat-icon>sync</mat-icon> Refresh all
+        </button>
+      }
     </div>
 
-    <mat-card class="stats-card mb-5 max-width card-center">
-      <mat-card-content>
-        <div class="stats-container">
-          <div class="stat-item">
-            <p class="label">Connect Platforms</p>
-            <div class="button-group">
-
-              @if (!isYoutubeConnected()) {
-                <button mat-raised-button class="btn-youtube" (click)="connectYoutube()">
-                  <mat-icon>play_circle</mat-icon> Connect YouTube
-                </button>
-              } @else {
-                <span class="connected-badge youtube"><mat-icon>check</mat-icon> YouTube Connected</span>
-              }
-
-              @if (!isTwitchConnected()) {
-                <button mat-raised-button class="btn-twitch" (click)="connectTwitch()">
-                  <mat-icon>videogame_asset</mat-icon> Connect Twitch
-                </button>
-              } @else {
-                <span class="connected-badge twitch"><mat-icon>check</mat-icon> Twitch Connected</span>
-              }
-
-              @if (!isInstagramConnected()) {
-                <button mat-raised-button class="btn-instagram" (click)="connectInstagram()">
-                  <mat-icon>camera_alt</mat-icon> Connect Instagram
-                </button>
-              } @else {
-                <span class="connected-badge instagram"><mat-icon>check</mat-icon> Instagram Connected</span>
-              }
-
-              @if (!isTikTokConnected()) {
-                <button mat-raised-button class="btn-tiktok" (click)="connectTiktok()">
-                  <mat-icon>music_note</mat-icon> Connect TikTok
-                </button>
-              } @else {
-                <span class="connected-badge tiktok"><mat-icon>check</mat-icon> TikTok Connected</span>
-              }
-            </div>
-          </div>
-
-          <div class="stat-item">
-            <p class="label">Total Followers</p>
-            <p class="value">{{ totalFollowers | number }}</p>
-          </div>
-
-          <div class="stat-item">
-            <p class="label">Average Growth</p>
-            <p class="value">{{ avgGrowth }}%</p>
-          </div>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card class="text-align-center max-width card-center mb-5">
-      <div class="platform-cards-container">
-        @for (account of accounts; track account.id) {
-          <app-platform-card [account]="account"></app-platform-card>
+    @if (accounts().length) {
+      <div class="cards">
+        @for (account of accounts(); track account.id) {
+          <app-platform-card
+            [account]="account"
+            [busy]="isSyncing(account.id)"
+            (sync)="syncAccount(account)"
+            (disconnect)="disconnect(account)"
+          />
         }
       </div>
-    </mat-card>
+    } @else if (!loading()) {
+      <p class="empty">No accounts connected yet. Connect a platform above to see its numbers here.</p>
+    }
+  </section>
 
-    <mat-card class="max-width card-center mb-5 text-align-center platform-cards-container">
-      <h2>Follower Growth Over Time</h2>
-      <app-stat-chart [data]="chartData"></app-stat-chart>
-    </mat-card>
-  </div>
+  <!-- Chart -->
+  @if (accounts().length) {
+    <section class="panel" aria-labelledby="chart-title">
+      <div class="panel-head">
+        <h2 id="chart-title">{{ chartLabel() }} over time</h2>
+        <div class="filters">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="account-select">
+            <mat-select
+              [value]="chartSelection()"
+              (selectionChange)="chartSelection.set($event.value)"
+              aria-label="Account shown in the chart"
+            >
+              <mat-option value="all">All accounts</mat-option>
+              @for (a of accounts(); track a.id) {
+                <mat-option [value]="a.id">{{ a.platform_name }} · {{ a.username }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-button-toggle-group
+            [value]="days()"
+            (change)="setDays($event.value)"
+            aria-label="Time range"
+            hideSingleSelectionIndicator
+          >
+            @for (r of ranges; track r) {
+              <mat-button-toggle [value]="r">{{ r === 365 ? '1Y' : r + 'D' }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        </div>
+      </div>
+
+      @if (chartPoints().length > 1) {
+        <app-stat-chart [points]="chartPoints()" [color]="chartColor()" [label]="chartLabel()" />
+      } @else {
+        <p class="empty">Not enough data yet – numbers are stored once per day when the accounts are refreshed.</p>
+      }
+
+      <button mat-button class="table-toggle" (click)="showTable.set(!showTable())">
+        <mat-icon>{{ showTable() ? 'expand_less' : 'table_rows' }}</mat-icon>
+        {{ showTable() ? 'Hide table' : 'Show as table' }}
+      </button>
+      @if (showTable()) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Date</th><th scope="col">{{ chartLabel() }}</th></tr>
+            </thead>
+            <tbody>
+              @for (p of chartPoints(); track p.date) {
+                <tr><td>{{ p.date | date: 'mediumDate' }}</td><td>{{ fullNumber(p.value) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
 </div>

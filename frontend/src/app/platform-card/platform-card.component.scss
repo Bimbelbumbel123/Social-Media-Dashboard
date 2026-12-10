@@ -1,81 +1,159 @@
-.platform-card {
-  border-radius: 12px;
-  padding: 16px;
-  color: white;
-  max-width: 250px;
-  margin: 16px auto;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  text-align: center;
+:host {
+  display: block;
+}
 
-  &.YouTube {
-    background: #FF0000;
-  }
+.card {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest, #fff);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-top: 4px solid var(--brand);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
 
-  &.TikTok {
-    background: linear-gradient(to right, #69C9D0, #EE1D52);
-  }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -8px 0 0;
+}
 
-  &.Instagram {
-    background: linear-gradient(to right, #833AB4, #FD1D1D, #FCAF45);
-  }
-  &.Twitch {
-    background: linear-gradient(to right, #510c6c, #c53ff2);
-  }
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
 
-  .platform-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 12px;
+.actions {
+  display: flex;
+}
 
-    .platform-icon {
-      width: 24px;
-      height: 24px;
-    }
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
 
-    .platform-name {
-      font-weight: bold;
-      font-size: 16px;
-    }
-  }
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
 
-  .followers {
-    font-size: 24px;
-    font-weight: 600;
-    margin: 4px 0 0 0;
-  }
+.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+}
 
-  .label {
-    font-size: 14px;
-    margin-bottom: 8px;
-  }
+.names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 
-  .growth {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 4px;
-
-    .positive {
-      color: #4ade80;
-      font-weight: 600;
-    }
-
-    .negative {
-      color: #f87171;
-      font-weight: 600;
-    }
-
-    .vs-last {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.7);
-    }
+  strong,
+  .username {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-.platform-card {
-  flex: 0 1 300px;
-  min-width: 300px;
-  max-width: 320px;
+.username,
+.muted,
+.label,
+dt {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 13px;
+}
+
+.headline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.followers {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.sparkline {
+  width: 120px;
+  height: 36px;
+  flex: none;
+
+  path {
+    fill: none;
+    stroke: var(--brand);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.growth {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: #1a7f37;
+
+  &.down {
+    color: #c62828;
+  }
+
+  .muted {
+    font-weight: 400;
+  }
+}
+
+.metrics {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+
+  dd {
+    margin: 2px 0 0;
+    font-weight: 500;
+    font-size: 16px;
+  }
+}
+
+footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.sync-error {
+  margin: 0;
+  color: var(--mat-sys-error);
+  font-size: 13px;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(-360deg);
+  }
 }

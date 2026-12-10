@@ -1,23 +1,36 @@
-Platform.destroy_all
-Account.destroy_all
-Stat.destroy_all
-User.destroy_all
+# Platforms are needed in every environment.
+Platform::CATALOG.each_key { |key| Platform.for(key) }
 
-youtube = Platform.create!(platform_name: 'YouTube', icon_url: 'https://upload.wikimedia.org/wikipedia/commons/b/b8/YouTube_Logo_2017.svg')
-instagram = Platform.create!(platform_name: 'Instagram', icon_url: 'https://upload.wikimedia.org/wikipedia/commons/e/e7/Instagram_logo_2016.svg')
-tiktok = Platform.create!(platform_name: 'TikTok', icon_url: 'https://upload.wikimedia.org/wikipedia/en/a/a9/TikTok_logo.svg')
+# Development only: a demo login with sample data, so the dashboard can be
+# tried without registering apps with the platforms.
+#   E-mail: demo@example.com   Password: demo-password
+if Rails.env.development?
+  demo = User.find_or_initialize_by(email: "demo@example.com")
+  demo.update!(name: "Demo User", username: "demo", password: "demo-password")
 
-acc1 = Account.create!(platform: youtube, username: 'bimbelbumbel123', likes: 120, clicks: 50, comments: 12, dislikes: 2, posts_count: 45)
-acc2 = Account.create!(platform: instagram, username: 'bimbelbumbel123', likes: 220, clicks: 90, comments: 25, dislikes: 4, posts_count: 78)
-acc3 = Account.create!(platform: tiktok, username: 'bimbelbumbel123', likes: 420, clicks: 150, comments: 45, dislikes: 9, posts_count: 120)
+  samples = {
+    "youtube" => { followers: 12_400, daily: 35, likes: nil, views: 840_000, posts: 86 },
+    "instagram" => { followers: 25_600, daily: 60, likes: nil, views: nil, posts: 312 },
+    "tiktok" => { followers: 48_900, daily: 140, likes: 1_250_000, views: nil, posts: 154 },
+    "twitch" => { followers: 3_100, daily: -4, likes: nil, views: nil, posts: 42 }
+  }
 
-(0..6).each do |i|
-  date = i.days.ago.to_date
-  Stat.create!(account: acc1, date: date, followers: 1000 + i*2, likes: 10 + i, posts: 1)
-  Stat.create!(account: acc2, date: date, followers: 5000 + i*5, likes: 20 + i*2, posts: 2)
-  Stat.create!(account: acc3, date: date, followers: 2000 + i*3, likes: 15 + i, posts: 1)
+  samples.each do |key, sample|
+    account = demo.accounts.find_or_initialize_by(platform: Platform.for(key), platform_user_id: "demo-#{key}")
+    account.update!(username: "demo_#{key}", display_name: "Demo #{Platform::CATALOG[key][:name]}",
+                    access_token: nil, last_synced_at: Time.current, last_sync_error: nil)
+
+    60.downto(0) do |days_ago|
+      wobble = ((days_ago * 7) % 11) - 5
+      account.record_snapshot!(
+        date: Date.current - days_ago,
+        followers: sample[:followers] - (days_ago * sample[:daily]) + wobble,
+        likes: sample[:likes] && sample[:likes] - days_ago * 900,
+        views: sample[:views] && sample[:views] - days_ago * 2_500,
+        posts: sample[:posts] - days_ago / 7
+      )
+    end
+  end
 end
 
-User.create!(name: 'Demo User', username: 'demo', email: 'demo@example.com')
-
-puts "Seeded platforms #{Platform.count}, accounts #{Account.count}, stats #{Stat.count}, users #{User.count}"
+puts "Platforms: #{Platform.count}, users: #{User.count}, accounts: #{Account.count}, stats: #{Stat.count}"

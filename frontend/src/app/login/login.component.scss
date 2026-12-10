@@ -1,0 +1,49 @@
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.login-card {
+  width: min(400px, 100%);
+  padding: 32px 28px;
+  box-sizing: border-box;
+}
+
+h1 {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  text-align: center;
+}
+
+.subtitle {
+  margin: 4px 0 24px;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mode-toggle {
+  width: 100%;
+  margin-bottom: 20px;
+
+  mat-button-toggle {
+    flex: 1;
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.error {
+  margin: 0 0 12px;
+  color: var(--mat-sys-error);
+}
+
+button[type='submit'] {
+  height: 44px;
+}

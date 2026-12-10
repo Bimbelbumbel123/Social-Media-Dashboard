@@ -1,113 +1,221 @@
-import { Component, signal, OnInit } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { PlatformCardComponent } from '../platform-card/platform-card.component';
-import { StatChartComponent } from '../stat-chart/stat-chart.component';
-import { MatCardModule } from '@angular/material/card';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { DatePipe, NgOptimizedImage } from '@angular/common';
+import { AuthService } from '../core/auth.service';
+import { DashboardService } from '../core/dashboard.service';
+import { DashboardAccount, DashboardData, PlatformInfo } from '../core/models';
+import { compactNumber, fullNumber, platformIcon } from '../core/format';
+import { PlatformCardComponent } from '../platform-card/platform-card.component';
+import { ChartPoint, StatChartComponent } from '../stat-chart/stat-chart.component';
 
-export interface Account {
-  id: number;
-  platform: string;
-  followers: number;
-  growth: number;
-}
+type Notice = { kind: 'success' | 'error'; text: string };
 
-export interface ChartData {
-  month: string;
-  YouTube: number;
-  TikTok: number;
-  Instagram: number;
-  Twitch: number;
-}
+/** Neutral color for the "all accounts" series. */
+const TOTAL_COLOR = '#257de0';
 
 @Component({
   selector: 'app-dashboard',
-  standalone: true,
   imports: [
-    DecimalPipe,
+    DatePipe,
+    NgOptimizedImage,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatSelectModule,
+    MatTooltipModule,
     PlatformCardComponent,
     StatChartComponent,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule
   ],
   templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.scss']
+  styleUrl: './dashboard.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit {
-  private backendUrl = 'http://localhost:3001';
+  private readonly api = inject(DashboardService);
+  private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  accounts: Account[] = [
-    { id: 1, platform: 'YouTube', followers: 125000, growth: 12.5 },
-    { id: 2, platform: 'TikTok', followers: 89000, growth: 24.3 },
-    { id: 3, platform: 'Instagram', followers: 156000, growth: 8.7 },
-    { id: 4, platform: 'Twitch', followers: 45000, growth: -3.2 }
-  ];
+  protected readonly compactNumber = compactNumber;
+  protected readonly fullNumber = fullNumber;
+  protected readonly platformIcon = platformIcon;
+  protected readonly ranges = [7, 30, 90, 365];
 
-  chartData: ChartData[] = [
-    { month: 'Jan', YouTube: 95000, TikTok: 55000, Instagram: 120000, Twitch: 48000 },
-    { month: 'Feb', YouTube: 102000, TikTok: 62000, Instagram: 128000, Twitch: 47000 },
-    { month: 'Mar', YouTube: 108000, TikTok: 71000, Instagram: 135000, Twitch: 46500 },
-    { month: 'Apr', YouTube: 115000, TikTok: 78000, Instagram: 142000, Twitch: 46000 },
-    { month: 'May', YouTube: 120000, TikTok: 84000, Instagram: 148000, Twitch: 45500 },
-    { month: 'Jun', YouTube: 125000, TikTok: 89000, Instagram: 156000, Twitch: 45000 }
-  ];
+  readonly user = this.auth.user;
+  readonly data = signal<DashboardData | null>(null);
+  readonly loading = signal(true);
+  readonly days = signal(30);
+  readonly syncingIds = signal<ReadonlySet<number>>(new Set());
+  readonly syncingAll = signal(false);
+  readonly notice = signal<Notice | null>(null);
+  /** 'all' or an account id */
+  readonly chartSelection = signal<'all' | number>('all');
+  readonly showTable = signal(false);
 
-  isYoutubeConnected = signal(false);
-  isTikTokConnected = signal(false);
-  isInstagramConnected = signal(false);
-  isTwitchConnected = signal(false);
+  readonly accounts = computed(() => this.data()?.accounts ?? []);
+  readonly platforms = computed(() => this.data()?.platforms ?? []);
+  readonly totals = computed(() => this.data()?.totals);
 
-  constructor() {
-    console.log('Dashboard loaded');
+  readonly selectedAccount = computed(() => {
+    const sel = this.chartSelection();
+    return sel === 'all' ? null : (this.accounts().find((a) => a.id === sel) ?? null);
+  });
+
+  readonly chartColor = computed(() => this.selectedAccount()?.color ?? TOTAL_COLOR);
+  readonly chartLabel = computed(() => {
+    const a = this.selectedAccount();
+    return a ? `${a.platform_name} followers` : 'Total followers';
+  });
+
+  readonly chartPoints = computed<ChartPoint[]>(() => {
+    const account = this.selectedAccount();
+    if (account) {
+      return account.history.map((h) => ({ date: h.date, value: h.followers }));
+    }
+    return this.totalHistory(this.accounts());
+  });
+
+  ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const connected = params.get('connected');
+    const error = params.get('error');
+    if (error) {
+      this.notice.set({ kind: 'error', text: error });
+    } else if (connected) {
+      const name = connected.charAt(0).toUpperCase() + connected.slice(1);
+      this.notice.set({ kind: 'success', text: `${name} account connected.` });
+    }
+    if (connected || error) {
+      this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    }
+    this.load();
   }
 
-  ngOnInit() {
-    this.loadDashboard();
+  load(): void {
+    this.loading.set(true);
+    this.api.getDashboard(this.days()).subscribe({
+      next: (data) => {
+        this.data.set(data);
+        this.loading.set(false);
+        const sel = this.chartSelection();
+        if (sel !== 'all' && !data.accounts.some((a) => a.id === sel)) {
+          this.chartSelection.set('all');
+        }
+      },
+      error: (err: HttpErrorResponse) => this.handleError(err, 'Could not load the dashboard.'),
+    });
   }
 
-  connectYoutube() {
-    window.location.href = `${this.backendUrl}/auth/google_oauth2`;
+  setDays(days: number): void {
+    this.days.set(days);
+    this.load();
   }
 
-  connectTwitch() {
-    window.location.href = `${this.backendUrl}/auth/twitch`;
+  connectUrl(platform: PlatformInfo): string {
+    return this.api.connectUrl(platform);
   }
 
-  connectInstagram() {
-    window.location.href = `${this.backendUrl}/auth/instagram`;
+  syncAccount(account: DashboardAccount): void {
+    this.syncingIds.update((ids) => new Set(ids).add(account.id));
+    this.api.syncAccount(account.id).subscribe({
+      next: (updated) => {
+        this.stopSyncing(account.id);
+        if (updated.last_sync_error) {
+          this.notice.set({ kind: 'error', text: updated.last_sync_error });
+        }
+        this.load();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.stopSyncing(account.id);
+        this.handleError(err, 'Refreshing failed.');
+      },
+    });
   }
 
-  connectTiktok() {
-    window.location.href = `${this.backendUrl}/auth/tiktok`;
+  syncAll(): void {
+    this.syncingAll.set(true);
+    this.api.syncAll().subscribe({
+      next: (res) => {
+        this.syncingAll.set(false);
+        this.notice.set(
+          res.failed
+            ? { kind: 'error', text: `${res.synced} refreshed, ${res.failed} failed – see the cards for details.` }
+            : { kind: 'success', text: `${res.synced} accounts refreshed.` },
+        );
+        this.load();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.syncingAll.set(false);
+        this.handleError(err, 'Refreshing failed.');
+      },
+    });
   }
 
-  loadDashboard() {
-    fetch(`${this.backendUrl}/api/v1/dashboard`)
-      .then(res => res.json())
-      .then(data => {
-        // Hier würdest du normalerweise this.accounts = data setzen,
-        // wenn das Backend bereits die echten Daten liefert.
-        this.checkConnections(data);
-      })
-      .catch(err => console.error('Error occurred while loading dashboard', err));
+  disconnect(account: DashboardAccount): void {
+    this.api.disconnect(account.id).subscribe({
+      next: () => {
+        this.notice.set({ kind: 'success', text: `${account.platform_name} account disconnected.` });
+        this.load();
+      },
+      error: (err: HttpErrorResponse) => this.handleError(err, 'Disconnecting failed.'),
+    });
   }
 
-  checkConnections(accounts: Account[]) {
-    this.isYoutubeConnected.set(accounts.some(acc => acc.platform === "YouTube"));
-    this.isTikTokConnected.set(accounts.some(acc => acc.platform === "TikTok"));
-    this.isInstagramConnected.set(accounts.some(acc => acc.platform === "Instagram"));
-    this.isTwitchConnected.set(accounts.some(acc => acc.platform === "Twitch"));
+  logout(): void {
+    this.auth.logout().subscribe(() => this.router.navigate(['/login']));
   }
 
-  get totalFollowers(): number {
-    return this.accounts.reduce((sum, acc) => sum + acc.followers, 0);
+  isSyncing(id: number): boolean {
+    return this.syncingAll() || this.syncingIds().has(id);
   }
 
-  get avgGrowth(): number {
-    if (this.accounts.length === 0) return 0;
-    const sum = this.accounts.reduce((total, acc) => total + acc.growth, 0);
-    return Math.round((sum / this.accounts.length) * 10) / 10;
+  /** Sum of all accounts per day; a day without a snapshot reuses the last known value. */
+  private totalHistory(accounts: DashboardAccount[]): ChartPoint[] {
+    const dates = [...new Set(accounts.flatMap((a) => a.history.map((h) => h.date)))].sort();
+    const last = new Map<number, number>();
+    return dates.map((date) => {
+      for (const a of accounts) {
+        const point = a.history.find((h) => h.date === date);
+        if (point?.followers != null) last.set(a.id, point.followers);
+      }
+      const values = [...last.values()];
+      return { date, value: values.length ? values.reduce((s, v) => s + v, 0) : null };
+    });
+  }
+
+  private stopSyncing(id: number): void {
+    this.syncingIds.update((ids) => {
+      const next = new Set(ids);
+      next.delete(id);
+      return next;
+    });
+  }
+
+  private handleError(err: HttpErrorResponse, fallback: string): void {
+    this.loading.set(false);
+    if (err.status === 401) {
+      this.auth.forget();
+      this.router.navigate(['/login']);
+      return;
+    }
+    const body = err.error as { error?: string } | null;
+    this.notice.set({ kind: 'error', text: body?.error ?? fallback });
   }
 }

@@ -1,11 +1,9 @@
 class FetchStatsJob < ApplicationJob
   queue_as :default
 
-  def perform(account_id)
-    account = Account.find(account_id)
-    case account.platform.platform_name
-    when "youtube"
-      YoutubeStatsService.new(account).fetch
-    end
+  # Without an id every account is synced (e.g. from a daily schedule).
+  def perform(account_id = nil)
+    scope = account_id ? Account.where(id: account_id) : Account.all
+    scope.includes(:platform).find_each { |account| AccountSync.new(account).call }
   end
 end

@@ -13,7 +13,7 @@ require "action_text/engine"
 require "action_view/railtie"
 require "action_cable/engine"
 require "sprockets/railtie"
-# require "rails/test_unit/railtie"
+require "rails/test_unit/railtie"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -23,8 +23,18 @@ module SocialMediaDashboard
   class Application < Rails::Application
     config.load_defaults 8.0
 
+    config.autoload_lib(ignore: %w[assets tasks])
+
+    # JSON API for the Angular frontend.
+    config.api_only = true
+
+    # API mode has no session middleware: the dashboard logs in with a session
+    # cookie, and OmniAuth stores its OAuth state in the session.
+    config.session_store :cookie_store, key: "_social_media_dashboard_session", same_site: :lax
     config.middleware.use ActionDispatch::Cookies
-    config.middleware.use ActionDispatch::Session::CookieStore,
-                          key: "_social_media_dashboard_session"
+    config.middleware.use config.session_store, config.session_options
+
+    # Where OAuth callbacks send the browser back to.
+    config.x.frontend_url = ENV.fetch("FRONTEND_URL", "http://localhost:4200")
   end
 end

@@ -1,20 +1,95 @@
-<div [ngClass]="['platform-card', account.platform]">
-  <div class="platform-header">
-    <img
-      [src]="getPlatformIcon(account.platform)"
-      alt="{{ account.platform }} icon"
-      class="platform-icon"
-    />
-    <span class="platform-name">{{ account.platform }}</span>
-  </div>
-
-  <h3 class="followers">{{ account.followers | number }}</h3>
-  <p class="label">Followers</p>
-
-  <div class="growth">
-    <span [ngClass]="account.growth >= 0 ? 'positive' : 'negative'">
-      {{ account.growth >= 0 ? '↑' : '↓' }} {{ account.growth >= 0 ? account.growth : -account.growth }}%
+<article class="card" [attr.aria-label]="account().platform_name + ' ' + account().username">
+  <header>
+    <span class="platform-badge">
+      <img [ngSrc]="icon()" alt="" width="18" height="18" />
+      {{ account().platform_name }}
     </span>
-    <span class="vs-last">vs last month</span>
+    <span class="actions">
+      @if (account().profile_url) {
+        <a
+          mat-icon-button
+          [href]="account().profile_url"
+          target="_blank"
+          rel="noopener"
+          matTooltip="Open profile"
+          aria-label="Open profile"
+        >
+          <mat-icon>open_in_new</mat-icon>
+        </a>
+      }
+      <button
+        mat-icon-button
+        (click)="sync.emit()"
+        [disabled]="busy()"
+        matTooltip="Refresh numbers"
+        aria-label="Refresh numbers"
+      >
+        <mat-icon [class.spin]="busy()">sync</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        (click)="confirmDisconnect()"
+        matTooltip="Disconnect"
+        aria-label="Disconnect account"
+      >
+        <mat-icon>link_off</mat-icon>
+      </button>
+    </span>
+  </header>
+
+  <div class="identity">
+    @if (account().avatar_url) {
+      <img class="avatar" [ngSrc]="account().avatar_url!" alt="" width="40" height="40" />
+    } @else {
+      <span class="avatar placeholder" aria-hidden="true">{{ account().username.charAt(0) }}</span>
+    }
+    <div class="names">
+      <strong>{{ account().display_name || account().username }}</strong>
+      <span class="username">{{ account().username }}</span>
+    </div>
   </div>
-</div>
+
+  <div class="headline">
+    <div>
+      <div class="followers" [title]="fullNumber(account().followers)">
+        {{ compactNumber(account().followers) }}
+      </div>
+      <div class="label">{{ account().platform === 'youtube' ? 'Subscribers' : 'Followers' }}</div>
+    </div>
+    @if (sparkline(); as path) {
+      <svg class="sparkline" [attr.viewBox]="sparkViewBox" preserveAspectRatio="none" aria-hidden="true">
+        <path [attr.d]="path" />
+      </svg>
+    }
+  </div>
+
+  @if (growthText(); as growth) {
+    <p class="growth" [class.down]="(account().growth ?? 0) < 0">
+      <mat-icon inline>{{ (account().growth ?? 0) < 0 ? 'trending_down' : 'trending_up' }}</mat-icon>
+      {{ growth }} <span class="muted">in the selected period</span>
+    </p>
+  }
+
+  @if (metrics().length) {
+    <dl class="metrics">
+      @for (m of metrics(); track m.label) {
+        <div>
+          <dt>{{ m.label }}</dt>
+          <dd [title]="m.title">{{ m.value }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <footer>
+    @if (account().last_sync_error) {
+      <p class="sync-error" role="status">
+        <mat-icon inline>error_outline</mat-icon> {{ account().last_sync_error }}
+      </p>
+    } @else if (account().last_synced_at) {
+      <span class="muted">Updated {{ account().last_synced_at | date: 'short' }}</span>
+    } @else {
+      <span class="muted">Not synced yet</span>
+    }
+  </footer>
+</article>

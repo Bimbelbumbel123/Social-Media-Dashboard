@@ -1,17 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { CommonModule} from '@angular/common';
-import { AccountService, Account } from './services/account'
-import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, CommonModule],
-  templateUrl: './app.html',
-  styleUrl: './app.scss'
+  imports: [RouterOutlet],
+  template: '<router-outlet />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  private accountService = inject(AccountService)
-
-  accounts = toSignal(this.accountService.getAccounts(), { initialValue: [] })
-}
+export class App {}

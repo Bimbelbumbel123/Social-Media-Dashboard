@@ -9,6 +9,24 @@ The application demonstrates a simple multi‑platform social media analytics vi
 Current local date/time for reference: 2025-11-18 09:20
 
 
+## Quick start (connecting real accounts)
+
+1. `copy .env.example .env` and fill in the database password and the app credentials
+   of each platform you want (each section in `.env.example` names the redirect URI to
+   register with the platform). Platforms without credentials show "Not configured".
+2. `bundle install` and `bin/rails db:prepare` (creates the tables and the platforms;
+   in development also a demo login with sample data, see `db/seeds.rb`).
+3. `cd frontend` and `npm install`.
+4. Start both with `foreman start` (Rails on :3001, Angular on :4200 with `/api`
+   proxied to Rails), open http://localhost:4200, register, and click **Connect**.
+
+Supported: YouTube (Google OAuth), Twitch, GitHub, Instagram (professional accounts,
+Instagram API with Instagram Login) and TikTok (Login Kit). Numbers are stored once per
+day per account; refresh them with the buttons in the dashboard or `bin/rails stats:sync`
+(e.g. as a daily scheduled task).
+
+Tests: `bin/rails test` (backend), `cd frontend && npm test` (frontend).
+
 ## Stack Overview
 
 - Backend:

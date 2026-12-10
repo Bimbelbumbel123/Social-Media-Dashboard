@@ -47,6 +47,11 @@ group :development, :test do
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
 end
+
+group :test do
+  # Rails 8.0's test runner is not compatible with Minitest 6 yet
+  gem "minitest", "~> 5.25"
+end
 gem "sprockets-rails", "~> 3.5"
 
 gem "tailwindcss-rails", "~> 4.4"

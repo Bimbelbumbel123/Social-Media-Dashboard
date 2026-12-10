@@ -10,13 +10,11 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_01_08_104730) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_10_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "accounts", force: :cascade do |t|
-    t.integer "account_id"
-    t.string "platform"
     t.string "username"
     t.integer "likes"
     t.integer "clicks"
@@ -26,9 +24,20 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_08_104730) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "platform_user_id"
-    t.string "access_token"
-    t.string "refresh_token"
+    t.text "access_token"
+    t.text "refresh_token"
     t.datetime "token_expires_at"
+    t.bigint "user_id"
+    t.bigint "platform_id"
+    t.string "display_name"
+    t.string "avatar_url"
+    t.string "profile_url"
+    t.string "scopes"
+    t.datetime "last_synced_at"
+    t.string "last_sync_error"
+    t.index ["platform_id"], name: "index_accounts_on_platform_id"
+    t.index ["user_id", "platform_id", "platform_user_id"], name: "index_accounts_on_user_platform_uid", unique: true
+    t.index ["user_id"], name: "index_accounts_on_user_id"
   end
 
   create_table "platforms", force: :cascade do |t|
@@ -36,16 +45,21 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_08_104730) do
     t.string "icon_url"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "key"
+    t.string "color"
+    t.index ["key"], name: "index_platforms_on_key", unique: true
   end
 
   create_table "stats", force: :cascade do |t|
     t.bigint "account_id"
-    t.integer "followers"
-    t.integer "likes"
+    t.bigint "followers"
+    t.bigint "likes"
     t.integer "posts"
     t.date "date"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "views"
+    t.index ["account_id", "date"], name: "index_stats_on_account_id_and_date", unique: true
     t.index ["account_id"], name: "index_stats_on_account_id"
   end
 
@@ -55,7 +69,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_08_104730) do
     t.string "email"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "password_digest"
+    t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "accounts", "platforms"
+  add_foreign_key "accounts", "users"
   add_foreign_key "stats", "accounts"
 end

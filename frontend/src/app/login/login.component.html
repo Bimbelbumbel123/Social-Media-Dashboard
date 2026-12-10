@@ -1,0 +1,57 @@
+<main class="login-page">
+  <mat-card class="login-card" appearance="outlined">
+    <h1>Social Media Dashboard</h1>
+    <p class="subtitle">All your channels, one overview.</p>
+
+    <mat-button-toggle-group
+      class="mode-toggle"
+      [value]="mode()"
+      (change)="setMode($event.value)"
+      aria-label="Log in or register"
+    >
+      <mat-button-toggle value="login">Log in</mat-button-toggle>
+      <mat-button-toggle value="register">Register</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (mode() === 'register') {
+        <mat-form-field appearance="outline">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name" autocomplete="name" />
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>E-mail</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="email" />
+        @if (form.controls.email.invalid) {
+          <mat-error>Please enter a valid e-mail address</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          type="password"
+          formControlName="password"
+          [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+        />
+        @if (form.controls.password.invalid) {
+          <mat-error>At least 8 characters</mat-error>
+        }
+      </mat-form-field>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <button mat-flat-button type="submit" [disabled]="busy()">
+        {{ mode() === 'login' ? 'Log in' : 'Create account' }}
+      </button>
+      @if (busy()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+    </form>
+  </mat-card>
+</main>

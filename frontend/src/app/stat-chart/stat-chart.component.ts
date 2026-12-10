@@ -1,108 +1,155 @@
-import { Component, Input, OnInit, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ChartData } from '../dashboard/dashboard.component';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  effect,
+  input,
+  viewChild,
+} from '@angular/core';
+import {
+  CategoryScale,
+  Chart,
+  Filler,
+  LineController,
+  LineElement,
+  LinearScale,
+  Plugin,
+  PointElement,
+  Tooltip,
+} from 'chart.js';
+import { fullNumber } from '../core/format';
 
-declare var Chart: any;
+Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Filler);
 
+export interface ChartPoint {
+  date: string;
+  value: number | null;
+}
+
+/** Vertical guide line at the hovered date. */
+const crosshair: Plugin<'line'> = {
+  id: 'crosshair',
+  afterDatasetsDraw(chart) {
+    const active = chart.tooltip?.getActiveElements();
+    if (!active?.length) return;
+    const { ctx, chartArea } = chart;
+    const x = active[0].element.x;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, chartArea.top);
+    ctx.lineTo(x, chartArea.bottom);
+    ctx.stroke();
+    ctx.restore();
+  },
+};
+
+const dateLabel = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' });
+
+/** A single-series line chart (one account or the total of all accounts). */
 @Component({
   selector: 'app-stat-chart',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './stat-chart.component.html'
-})
-export class StatChartComponent implements AfterViewInit {
-  @Input() data!: ChartData[];
-  @ViewChild('chartCanvas', { static: false }) chartCanvas!: ElementRef<HTMLCanvasElement>;
-
-  private chart: any;
-
-  ngAfterViewInit() {
-    this.createChart();
-  }
-
-  ngOnChanges() {
-    if (this.chart) {
-      this.updateChart();
+  template: `
+    <div class="chart-box">
+      <canvas #canvas role="img" [attr.aria-label]="label() + ' over time'"></canvas>
+    </div>
+  `,
+  styles: `
+    .chart-box {
+      position: relative;
+      height: 300px;
     }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StatChartComponent implements OnDestroy {
+  readonly points = input.required<ChartPoint[]>();
+  readonly color = input('#257de0');
+  readonly label = input('Followers');
+
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private chart?: Chart<'line'>;
+
+  constructor() {
+    effect(() => this.render(this.points(), this.color(), this.label()));
   }
 
-  private createChart() {
-    const ctx = this.chartCanvas.nativeElement.getContext('2d');
+  ngOnDestroy(): void {
+    this.chart?.destroy();
+  }
 
-    this.chart = new Chart(ctx, {
+  private render(points: ChartPoint[], color: string, label: string): void {
+    const labels = points.map((p) => dateLabel.format(new Date(p.date)));
+    const data = points.map((p) => p.value);
+
+    if (this.chart) {
+      this.chart.data.labels = labels;
+      const dataset = this.chart.data.datasets[0];
+      dataset.data = data;
+      dataset.label = label;
+      dataset.borderColor = color;
+      dataset.backgroundColor = `${color}1A`;
+      dataset.pointHoverBackgroundColor = color;
+      this.chart.update();
+      return;
+    }
+
+    this.chart = new Chart(this.canvas().nativeElement, {
       type: 'line',
       data: {
-        labels: this.data.map(d => d.month),
+        labels,
         datasets: [
           {
-            label: 'YouTube',
-            data: this.data.map(d => d.YouTube),
-            borderColor: '#FF0000',
-            backgroundColor: 'rgba(255, 0, 0, 0.1)',
-            tension: 0.4
+            label,
+            data,
+            borderColor: color,
+            backgroundColor: `${color}1A`,
+            fill: true,
+            borderWidth: 2,
+            tension: 0.25,
+            spanGaps: true,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: color,
+            pointHoverBorderColor: '#fff',
+            pointHoverBorderWidth: 2,
           },
-          {
-            label: 'TikTok',
-            data: this.data.map(d => d.TikTok),
-            borderColor: '#5ddbe1',
-            backgroundColor: 'rgba(238, 29, 82, 0.1)',
-            tension: 0.4
-          },
-          {
-            label: 'Instagram',
-            data: this.data.map(d => d.Instagram),
-            borderColor: '#f2adf6',
-            backgroundColor: 'rgba(228, 64, 95, 0.1)',
-            tension: 0.4
-          },
-          {
-            label: 'Twitch',
-            data: this.data.map(d => d.Twitch),
-            borderColor: '#ce27f3',
-            backgroundColor: 'rgba(145, 70, 255, 0.1)',
-            tension: 0.4
-          }
-        ]
+        ],
       },
       options: {
         responsive: true,
-        maintainAspectRatio: true,
-        aspectRatio: 2.5,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            position: 'top',
-          },
+          legend: { display: false },
           tooltip: {
-            mode: 'index',
-            intersect: false,
-          }
+            displayColors: false,
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${fullNumber(ctx.parsed.y)}`,
+            },
+          },
         },
         scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#6b6b6b', maxTicksLimit: 8, maxRotation: 0 },
+            border: { color: '#d9d9d9' },
+          },
           y: {
-            beginAtZero: false,
+            grid: { color: '#ececec' },
+            border: { display: false },
             ticks: {
-              callback: function(value: number) {
-                return value.toLocaleString();
-              }
-            }
-          }
-        }
-      }
+              color: '#6b6b6b',
+              maxTicksLimit: 6,
+              callback: (value) =>
+                new Intl.NumberFormat('en', { notation: 'compact' }).format(Number(value)),
+            },
+          },
+        },
+      },
+      plugins: [crosshair],
     });
-  }
-
-  private updateChart() {
-    this.chart.data.labels = this.data.map(d => d.month);
-    this.chart.data.datasets[0].data = this.data.map(d => d.YouTube);
-    this.chart.data.datasets[1].data = this.data.map(d => d.TikTok);
-    this.chart.data.datasets[2].data = this.data.map(d => d.Instagram);
-    this.chart.data.datasets[3].data = this.data.map(d => d.Twitch);
-    this.chart.update();
-  }
-
-  ngOnDestroy() {
-    if (this.chart) {
-      this.chart.destroy();
-    }
   }
 }

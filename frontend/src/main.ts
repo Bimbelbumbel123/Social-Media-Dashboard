@@ -1,9 +1,5 @@
-// src/main.ts
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideHttpClient } from '@angular/common/http';
-import { DashboardComponent } from './app/dashboard/dashboard.component';
-import 'zone.js';
+import { App } from './app/app';
+import { appConfig } from './app/app.config';
 
-bootstrapApplication(DashboardComponent, {
-  providers: [provideHttpClient()]
-}).catch(err => console.error(err));
+bootstrapApplication(App, appConfig).catch((err) => console.error(err));
