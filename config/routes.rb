@@ -1,14 +1,19 @@
 Rails.application.routes.draw do
-  resources :accounts
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
-
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
+
+  get "/auth/:provider/callback", to: "auth#callback"
+  get "/auth/failure", to: "auth#failure"
+
+  get "/auth/tiktok", to: "tiktok#redirect"
+  get "/auth/tiktok/callback", to: "tiktok#callback"
+
   namespace :api do
     namespace :v1 do
-      get "dashboard", to: "dashboard#index"
+      get "/dashboard", to: "dashboard#index"
+
+      resources :accounts, only: [:index, :destroy] do
+        resources :stats, only: [:index]
+      end
     end
   end
-
 end
