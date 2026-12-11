@@ -53,11 +53,11 @@ class StatsFetchersTest < ActiveSupport::TestCase
   end
 
   test "instagram reads followers and media count" do
-    account = create_account(@user, "instagram")
+    account = create_account(@user, "instagram", platform_user_id: "1784")
     stub_http do |stubs|
-      stubs.get("/me") do |env|
+      stubs.get("/v27.0/1784") do |env|
         assert_equal "token-instagram", env.params["access_token"]
-        json_response(user_id: "9", username: "insta", name: "Insta", followers_count: 800, media_count: 55)
+        json_response(id: "1784", username: "insta", name: "Insta", followers_count: 800, media_count: 55)
       end
       result = StatsFetchers::Base.for(account).call
       assert_equal({ followers: 800, posts: 55 }, result[:metrics])

@@ -122,28 +122,64 @@ class OauthFlowTest < ActionDispatch::IntegrationTest
     assert_equal "tt-refresh", account.refresh_token
   end
 
-  test "instagram callback exchanges the code for a long lived token" do
+  INSTAGRAM_ENV = { "INSTAGRAM_CLIENT_ID" => "meta-app", "INSTAGRAM_CLIENT_SECRET" => "secret",
+                    "INSTAGRAM_CONFIG_ID" => "config-1" }.freeze
+
+  test "instagram start redirects to the facebook login dialog with the configuration" do
     log_in(@user)
-    with_env("INSTAGRAM_CLIENT_ID" => "ig", "INSTAGRAM_CLIENT_SECRET" => "secret") do
+    with_env(INSTAGRAM_ENV) { get "/auth/instagram" }
+    assert_match %r{\Ahttps://www\.facebook\.com/v27\.0/dialog/oauth\?}, response.location
+    query = Rack::Utils.parse_query(URI(response.location).query)
+    assert_equal "meta-app", query["client_id"]
+    assert_equal "config-1", query["config_id"]
+    assert_equal "http://localhost:4200/auth/instagram/callback", query["redirect_uri"]
+    assert_equal "true", query["override_default_response_type"]
+  end
+
+  test "instagram callback connects the instagram account assigned at login" do
+    log_in(@user)
+    with_env(INSTAGRAM_ENV) do
       get "/auth/instagram"
-      assert_match %r{\Ahttps://www\.instagram\.com/oauth/authorize\?}, response.location
       state = Rack::Utils.parse_query(URI(response.location).query)["state"]
 
       stub_http do |stubs|
-        stubs.post("/oauth/access_token") do
-          json_response(data: [ { access_token: "short", user_id: 99, permissions: [ "instagram_business_basic" ] } ])
+        stubs.get("/v27.0/oauth/access_token") do |env|
+          assert_equal "c", env.params["code"]
+          assert_equal "secret", env.params["client_secret"]
+          json_response(access_token: "suat", token_type: "bearer")
         end
-        stubs.get("/access_token") { json_response(access_token: "long", expires_in: 5_184_000) }
-        stubs.get("/me") { json_response(username: "insta", followers_count: 300, media_count: 9) }
+        stubs.get("/v27.0/me/assigned_instagram_accounts") do |env|
+          assert_equal "suat", env.params["access_token"]
+          json_response(data: [ { id: "1784", username: "insta" } ])
+        end
+        stubs.get("/v27.0/1784") { json_response(username: "insta", followers_count: 300, media_count: 9) }
         get "/auth/instagram/callback", params: { code: "c", state: state }
       end
     end
 
     assert_redirected_to "#{FRONTEND}?connected=instagram"
     account = @user.accounts.sole
-    assert_equal "99", account.platform_user_id
-    assert_equal "long", account.access_token
+    assert_equal "1784", account.platform_user_id
+    assert_equal "suat", account.access_token
     assert_equal "insta", account.username
-    assert account.token_expires_at > 50.days.from_now
+    assert_nil account.token_expires_at
+    assert_equal 300, account.stats.sole.followers
+  end
+
+  test "instagram callback without a shared instagram account redirects with an error" do
+    log_in(@user)
+    with_env(INSTAGRAM_ENV) do
+      get "/auth/instagram"
+      state = Rack::Utils.parse_query(URI(response.location).query)["state"]
+
+      stub_http do |stubs|
+        stubs.get("/v27.0/oauth/access_token") { json_response(access_token: "suat") }
+        stubs.get("/v27.0/me/assigned_instagram_accounts") { json_response(data: []) }
+        get "/auth/instagram/callback", params: { code: "c", state: state }
+      end
+    end
+
+    assert_match "no+Instagram+account+was+shared", response.location
+    assert_equal 0, Account.count
   end
 end

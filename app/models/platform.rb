@@ -13,7 +13,7 @@ class Platform < ApplicationRecord
     "instagram" => {
       name: "Instagram", color: "#C1358F",
       connect_path: "/auth/instagram",
-      env: %w[INSTAGRAM_CLIENT_ID INSTAGRAM_CLIENT_SECRET]
+      env: %w[INSTAGRAM_CLIENT_ID INSTAGRAM_CLIENT_SECRET INSTAGRAM_CONFIG_ID]
     },
     "tiktok" => {
       name: "TikTok", color: "#0E8F9A",

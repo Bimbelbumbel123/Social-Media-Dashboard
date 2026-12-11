@@ -14,8 +14,8 @@ class TokenRefresher
 
   def needs_refresh?
     case @account.platform_key
-    # Instagram long-lived tokens last 60 days and are refreshed with themselves.
-    when "instagram" then @account.token_expires_soon?(within: 7.days)
+    # Instagram (unified login) uses business integration system user tokens,
+    # which do not expire, so there is nothing to refresh.
     when "youtube", "twitch", "tiktok"
       @account.refresh_token.present? && @account.token_expires_soon?
     else false
@@ -27,7 +27,6 @@ class TokenRefresher
     when "youtube" then refresh_google
     when "twitch" then refresh_twitch
     when "tiktok" then refresh_tiktok
-    when "instagram" then refresh_instagram
     end
   end
 
@@ -57,14 +56,6 @@ class TokenRefresher
       client_secret: ENV["TIKTOK_CLIENT_SECRET"],
       refresh_token: @account.refresh_token,
       grant_type: "refresh_token"
-    }).body
-    store(data)
-  end
-
-  def refresh_instagram
-    data = Http.connection("https://graph.instagram.com").get("refresh_access_token", {
-      grant_type: "ig_refresh_token",
-      access_token: @account.access_token
     }).body
     store(data)
   end

@@ -1,7 +1,14 @@
-# Instagram API with Instagram Login (works for professional accounts:
-# business and creator). Docs: developers.facebook.com/docs/instagram-platform
+# Instagram API with Unified Login (Facebook Login for Business with a
+# configuration that grants Instagram assets; works for professional accounts:
+# business and creator).
+# Docs: developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login
+#
+# INSTAGRAM_CLIENT_ID / INSTAGRAM_CLIENT_SECRET are the Meta app ID and app secret
+# (not the Instagram app ID), INSTAGRAM_CONFIG_ID is the login configuration.
 class InstagramAuthController < ApplicationController
   include OauthRedirects
+
+  GRAPH_URL = "https://graph.facebook.com/v27.0/".freeze
 
   before_action :require_login_for_oauth!
 
@@ -10,29 +17,31 @@ class InstagramAuthController < ApplicationController
 
     query = {
       client_id: ENV["INSTAGRAM_CLIENT_ID"],
+      config_id: ENV["INSTAGRAM_CONFIG_ID"],
       redirect_uri: callback_url,
       response_type: "code",
-      scope: "instagram_business_basic",
+      # Required for configurations that issue business integration system user tokens.
+      override_default_response_type: true,
       state: new_oauth_state(:instagram)
     }
-    redirect_to "https://www.instagram.com/oauth/authorize?#{query.to_query}", allow_other_host: true
+    redirect_to "https://www.facebook.com/v27.0/dialog/oauth?#{query.to_query}", allow_other_host: true
   end
 
   def callback
     return redirect_to_frontend(error: "Instagram: invalid state, please try again") unless valid_oauth_state?(:instagram)
     return redirect_to_frontend(error: "Instagram: #{params[:error_description] || 'access denied'}") if params[:code].blank?
 
-    short = Http.with_errors("Instagram") { exchange_code }
-    long = Http.with_errors("Instagram") { exchange_for_long_lived(short[:token]) }
+    token = Http.with_errors("Instagram") { exchange_code }
+    instagram = Http.with_errors("Instagram") { assigned_instagram_account(token["access_token"]) }
 
     account = Account.connect!(
       user: current_user,
       platform_key: "instagram",
-      uid: short[:user_id],
-      username: "Instagram account",
-      access_token: long["access_token"].presence || short[:token],
-      expires_at: Time.current + (long["expires_in"] || 3600).to_i.seconds,
-      scopes: short[:permissions]
+      uid: instagram["id"],
+      username: instagram["username"],
+      access_token: token["access_token"],
+      # These tokens do not expire unless the configuration says so.
+      expires_at: token["expires_in"].present? ? Time.current + token["expires_in"].to_i.seconds : nil
     )
     finish_connection(account)
   rescue Http::Error => e
@@ -46,25 +55,25 @@ class InstagramAuthController < ApplicationController
   end
 
   def exchange_code
-    body = Http.connection("https://api.instagram.com").post("oauth/access_token", {
+    body = Http.connection(GRAPH_URL).get("oauth/access_token", {
       client_id: ENV["INSTAGRAM_CLIENT_ID"],
       client_secret: ENV["INSTAGRAM_CLIENT_SECRET"],
-      grant_type: "authorization_code",
       redirect_uri: callback_url,
       code: params[:code]
     }).body
-    # The response is either flat or wrapped in "data": [ ... ]
-    data = body["data"].is_a?(Array) ? body["data"].first : body
-    raise Http::Error, "Instagram: no access token received" if data["access_token"].blank?
+    raise Http::Error, "Instagram: no access token received" if body["access_token"].blank?
 
-    { token: data["access_token"], user_id: data["user_id"].to_s, permissions: Array(data["permissions"]).join(",") }
+    body
   end
 
-  def exchange_for_long_lived(token)
-    Http.connection("https://graph.instagram.com").get("access_token", {
-      grant_type: "ig_exchange_token",
-      client_secret: ENV["INSTAGRAM_CLIENT_SECRET"],
-      access_token: token
-    }).body
+  # The token belongs to a business integration system user, so /me is not the
+  # Instagram account: the account comes from the assets granted at login.
+  def assigned_instagram_account(token)
+    accounts = Http.connection(GRAPH_URL)
+                   .get("me/assigned_instagram_accounts", fields: "id,username", access_token: token)
+                   .body["data"]
+    raise Http::Error, "Instagram: no Instagram account was shared during login" if accounts.blank?
+
+    accounts.first
   end
 end

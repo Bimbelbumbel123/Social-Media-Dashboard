@@ -54,13 +54,12 @@ class AccountSyncTest < ActiveSupport::TestCase
     assert account.token_expires_at > 50.minutes.from_now
   end
 
-  test "refreshes an instagram token that expires within a week" do
-    account = create_account(@user, "instagram", token_expires_at: 3.days.from_now)
+  test "does not try to refresh an instagram system user token" do
+    account = create_account(@user, "instagram", platform_user_id: "1784")
     stub_http do |stubs|
-      stubs.get("/refresh_access_token") { json_response(access_token: "ig-new", expires_in: 5_184_000) }
-      stubs.get("/me") { json_response(username: "insta", followers_count: 1, media_count: 1) }
+      stubs.get("/v27.0/1784") { json_response(username: "insta", followers_count: 1, media_count: 1) }
       assert AccountSync.new(account).call
     end
-    assert_equal "ig-new", account.reload.access_token
+    assert_equal "token-instagram", account.reload.access_token
   end
 end
