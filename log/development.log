@@ -4337,3 +4337,20 @@ Processing by Api::V1::DashboardController#index as HTML
 Completed 200 OK in 19ms (Views: 0.3ms | ActiveRecord: 2.8ms (2 queries, 0 cached) | GC: 0.0ms)
 
 
+Started GET "/api/v1/session" for 127.0.0.1 at 2026-12-11 23:12:23 +0100
+Processing by Api::V1::SessionsController#show as HTML
+  [1m[36mUser Load (133.2ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 3 LIMIT 1 /*action='show',application='SocialMediaDashboard',controller='sessions'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+Completed 200 OK in 153ms (Views: 1.0ms | ActiveRecord: 165.6ms (1 query, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/dashboard?days=30" for 127.0.0.1 at 2026-12-11 23:12:23 +0100
+Processing by Api::V1::DashboardController#index as HTML
+  Parameters: {"days" => "30"}
+  [1m[36mUser Load (0.4ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 3 LIMIT 1 /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+  [1m[36mAccount Load (2.0ms)[0m  [1m[34mSELECT "accounts".* FROM "accounts" WHERE "accounts"."user_id" = 3 ORDER BY "accounts"."created_at" ASC /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+Completed 200 OK in 12ms (Views: 0.2ms | ActiveRecord: 2.8ms (2 queries, 0 cached) | GC: 0.0ms)
+
+
