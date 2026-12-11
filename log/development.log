@@ -4182,3 +4182,34 @@ Processing by Api::V1::DashboardController#index as HTML
 Completed 200 OK in 17ms (Views: 1.1ms | ActiveRecord: 1.9ms (4 queries, 0 cached) | GC: 0.0ms)
 
 
+[dotenv] Loaded [33m.env[0m
+Generating image variants require the image_processing gem. Please add `gem "image_processing", "~> 1.2"` to your Gemfile or set `config.active_storage.variant_processor = :disabled`.
+Started GET "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:39:05 +0100
+  [1m[36mActiveRecord::SchemaMigration Load (19.0ms)[0m  [1m[34mSELECT "schema_migrations"."version" FROM "schema_migrations" ORDER BY "schema_migrations"."version" ASC /*application='SocialMediaDashboard'*/[0m
+Processing by Api::V1::SessionsController#show as HTML
+Filter chain halted as :authenticate_user! rendered or redirected
+Completed 401 Unauthorized in 7ms (Views: 0.4ms | ActiveRecord: 0.0ms (0 queries, 0 cached) | GC: 0.0ms)
+
+
+Started POST "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:39:54 +0100
+Processing by Api::V1::SessionsController#create as HTML
+  Parameters: {"email" => "[FILTERED]", "password" => "[FILTERED]", "session" => {"email" => "[FILTERED]", "password" => "[FILTERED]"}}
+  [1m[36mUser Load (12.4ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."email" = 'demo@example.com' LIMIT 1 /*action='create',application='SocialMediaDashboard',controller='sessions'*/[0m
+  ↳ app/controllers/api/v1/sessions_controller.rb:11:in 'Api::V1::SessionsController#create'
+Completed 201 Created in 658ms (Views: 0.1ms | ActiveRecord: 84.6ms (1 query, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/dashboard?days=30" for 127.0.0.1 at 2026-12-11 22:39:55 +0100
+Processing by Api::V1::DashboardController#index as HTML
+  Parameters: {"days" => "30"}
+  [1m[36mUser Load (0.8ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 1 LIMIT 1 /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+  [1m[36mAccount Load (19.6ms)[0m  [1m[34mSELECT "accounts".* FROM "accounts" WHERE "accounts"."user_id" = 1 ORDER BY "accounts"."created_at" ASC /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+  [1m[36mPlatform Load (9.6ms)[0m  [1m[34mSELECT "platforms".* FROM "platforms" WHERE "platforms"."id" IN (1, 2, 3, 4) /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+  [1m[36mStat Load (12.7ms)[0m  [1m[34mSELECT "stats".* FROM "stats" WHERE "stats"."account_id" IN (1, 2, 3, 4) /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+Completed 200 OK in 231ms (Views: 0.3ms | ActiveRecord: 47.3ms (4 queries, 0 cached) | GC: 0.0ms)
+
+
