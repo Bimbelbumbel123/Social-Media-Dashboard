@@ -65,4 +65,4 @@ gem "devise"
 gem "omniauth-oauth2"  # YouTube
 gem "omniauth-twitch"         # Twitch
 gem "faraday"
-gem 'dotenv-rails', groups: [:development, :test]# TikTok & Instagram manual
+gem "dotenv-rails", groups: [ :development, :test ] # TikTok & Instagram manual
