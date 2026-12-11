@@ -64,7 +64,7 @@ describe('DashboardComponent', () => {
     expect(el.textContent).toContain('170');
     expect(el.querySelectorAll('app-platform-card').length).toBe(2);
     const connect = el.querySelector<HTMLAnchorElement>('a.connect-btn');
-    expect(connect?.href).toBe('http://localhost:3001/auth/google_oauth2');
+    expect(connect?.getAttribute('href')).toBe('/auth/google_oauth2');
     expect(el.textContent).toContain('Not configured');
     expect(el.textContent).toContain('TikTok: expired');
   });

@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend", "run", "start", "--", "--port", "4200"],
       "port": 4200
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "bundle",
+      "runtimeArgs": ["exec", "rails", "server", "-p", "3001"],
+      "port": 3001
     }
   ]
 }

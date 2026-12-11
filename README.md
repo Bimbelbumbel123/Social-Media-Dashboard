@@ -18,7 +18,11 @@ Current local date/time for reference: 2025-11-18 09:20
    in development also a demo login with sample data, see `db/seeds.rb`).
 3. `cd frontend` and `npm install`.
 4. Start both with `foreman start` (Rails on :3001, Angular on :4200 with `/api`
-   proxied to Rails), open http://localhost:4200, register, and click **Connect**.
+   and `/auth` proxied to Rails), open http://localhost:4200, register, and click **Connect**.
+5. Instagram and TikTok only accept HTTPS redirect URIs: run a tunnel to port 4200
+   (e.g. `ngrok http 4200`), set `FRONTEND_URL` in `.env` to its https URL, register
+   `<FRONTEND_URL>/auth/<provider>/callback` with the platforms, restart, and open the
+   app at the tunnel URL. The other platforms work on localhost as well as through the tunnel.
 
 Supported: YouTube (Google OAuth), Twitch, GitHub, Instagram (professional accounts,
 Instagram API with Instagram Login) and TikTok (Login Kit). Numbers are stored once per

@@ -35,6 +35,10 @@ end
 # The connect buttons are plain links (GET). The OAuth "state" parameter still
 # protects the callback, and the callback only links accounts for the user
 # that is logged in.
+# Build callback URLs from FRONTEND_URL (the Angular dev server proxies /auth to
+# Rails), e.g. http://localhost:4200/auth/github/callback or the HTTPS tunnel URL.
+OmniAuth.config.full_host = Rails.application.config.x.frontend_url
+
 OmniAuth.config.allowed_request_methods = %i[get post]
 OmniAuth.config.silence_get_warning = true
 # Send failures to OmniauthCallbacksController#failure instead of raising in development.

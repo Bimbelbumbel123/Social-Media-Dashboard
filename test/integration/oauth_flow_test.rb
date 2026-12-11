@@ -60,6 +60,8 @@ class OauthFlowTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_match %r{\Ahttps://github\.com/login/oauth/authorize\?}, response.location
     assert_match "client_id=test-github-id", response.location
+    # The callback goes through the frontend origin (Angular proxies /auth to Rails).
+    assert_match({ redirect_uri: "http://localhost:4200/auth/github/callback" }.to_query, response.location)
   ensure
     OmniAuth.config.test_mode = true
   end
@@ -78,6 +80,7 @@ class OauthFlowTest < ActionDispatch::IntegrationTest
     assert_match %r{\Ahttps://www\.tiktok\.com/v2/auth/authorize/\?}, response.location
     assert_match "client_key=key", response.location
     assert_match "state=", response.location
+    assert_match({ redirect_uri: "http://localhost:4200/auth/tiktok/callback" }.to_query, response.location)
   end
 
   test "tiktok start without configuration redirects with an error" do

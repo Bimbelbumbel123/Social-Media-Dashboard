@@ -42,7 +42,7 @@ class InstagramAuthController < ApplicationController
   private
 
   def callback_url
-    ENV["INSTAGRAM_REDIRECT_URI"].presence || "#{request.base_url}/auth/instagram/callback"
+    ENV["INSTAGRAM_REDIRECT_URI"].presence || oauth_callback_url("instagram")
   end
 
   def exchange_code

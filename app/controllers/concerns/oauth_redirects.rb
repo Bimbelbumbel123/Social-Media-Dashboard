@@ -11,6 +11,13 @@ module OauthRedirects
     redirect_to url, allow_other_host: true
   end
 
+  # The app runs on one origin (FRONTEND_URL): the Angular dev server proxies
+  # /auth to Rails, so the platforms send the browser back there, where the
+  # login cookie and the OAuth state live.
+  def oauth_callback_url(provider)
+    "#{Rails.application.config.x.frontend_url}/auth/#{provider}/callback"
+  end
+
   def require_login_for_oauth!
     redirect_to_frontend(error: "Please log in before connecting an account") unless current_user
   end

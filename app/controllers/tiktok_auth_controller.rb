@@ -42,7 +42,7 @@ class TiktokAuthController < ApplicationController
   private
 
   def callback_url
-    ENV["TIKTOK_REDIRECT_URI"].presence || "#{request.base_url}/auth/tiktok/callback"
+    ENV["TIKTOK_REDIRECT_URI"].presence || oauth_callback_url("tiktok")
   end
 
   def exchange_code

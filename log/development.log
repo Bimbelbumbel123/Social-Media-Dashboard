@@ -4213,3 +4213,127 @@ Processing by Api::V1::DashboardController#index as HTML
 Completed 200 OK in 231ms (Views: 0.3ms | ActiveRecord: 47.3ms (4 queries, 0 cached) | GC: 0.0ms)
 
 
+Started DELETE "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:42:48 +0100
+Processing by Api::V1::SessionsController#destroy as HTML
+Completed 204 No Content in 1ms (ActiveRecord: 0.0ms (0 queries, 0 cached) | GC: 0.0ms)
+
+
+Started POST "/api/v1/registrations" for 127.0.0.1 at 2026-12-11 22:43:13 +0100
+Processing by Api::V1::RegistrationsController#create as HTML
+  Parameters: {"user" => {"name" => "Bimbelbumbel123", "email" => "[FILTERED]", "password" => "[FILTERED]"}, "registration" => {"user" => {"name" => "Bimbelbumbel123", "email" => "[FILTERED]", "password" => "[FILTERED]"}}}
+  [1m[36mTRANSACTION (0.4ms)[0m  [1m[35mBEGIN /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+  [1m[36mUser Exists? (28.6ms)[0m  [1m[34mSELECT 1 AS one FROM "users" WHERE "users"."email" = 'bimbelbumbel123@gmail.com' LIMIT 1 /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+  [1m[36mUser Create (30.6ms)[0m  [1m[32mINSERT INTO "users" ("name", "username", "email", "created_at", "updated_at", "password_digest") VALUES ('Bimbelbumbel123', NULL, 'bimbelbumbel123@gmail.com', '2026-12-11 21:43:13.554648', '2026-12-11 21:43:13.554648', '$2a$12$Z.AiqNAtT/1yx1zd8f4GRu7rMlUMOp8hR7DmdEJGrSvQ0qfn1GT4m') RETURNING "id" /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+  [1m[36mTRANSACTION (2.3ms)[0m  [1m[35mCOMMIT /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+Completed 201 Created in 272ms (Views: 0.3ms | ActiveRecord: 61.8ms (2 queries, 0 cached) | GC: 0.2ms)
+
+
+Started GET "/api/v1/dashboard?days=30" for 127.0.0.1 at 2026-12-11 22:43:13 +0100
+Processing by Api::V1::DashboardController#index as HTML
+  Parameters: {"days" => "30"}
+  [1m[36mUser Load (0.5ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 3 LIMIT 1 /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+  [1m[36mAccount Load (0.5ms)[0m  [1m[34mSELECT "accounts".* FROM "accounts" WHERE "accounts"."user_id" = 3 ORDER BY "accounts"."created_at" ASC /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+Completed 200 OK in 9ms (Views: 0.2ms | ActiveRecord: 0.9ms (2 queries, 0 cached) | GC: 0.0ms)
+
+
+[dotenv] Set [36mDB_HOST[0m, [36mDB_PASSWORD[0m, [36mDB_USERNAME[0m, [36mFRONTEND_URL[0m, [36mGITHUB_CLIENT_ID[0m, [36mGITHUB_CLIENT_SECRET[0m, [36mGOOGLE_CLIENT_ID[0m, [36mGOOGLE_CLIENT_SECRET[0m, [36mINSTAGRAM_CLIENT_ID[0m, [36mINSTAGRAM_CLIENT_SECRET[0m, [36mINSTAGRAM_REDIRECT_URI[0m, [36mTIKTOK_CLIENT_KEY[0m, [36mTIKTOK_CLIENT_SECRET[0m, [36mTIKTOK_REDIRECT_URI[0m, [36mTWITCH_CLIENT_ID[0m, [36mTWITCH_CLIENT_SECRET[0m
+[dotenv] Loaded [33m.env[0m
+Generating image variants require the image_processing gem. Please add `gem "image_processing", "~> 1.2"` to your Gemfile or set `config.active_storage.variant_processor = :disabled`.
+  [1m[36mActiveRecord::SchemaMigration Load (1.4ms)[0m  [1m[34mSELECT "schema_migrations"."version" FROM "schema_migrations" ORDER BY "schema_migrations"."version" ASC /*application='SocialMediaDashboard'*/[0m
+  [1m[36mActiveRecord::SchemaMigration Load (1.0ms)[0m  [1m[34mSELECT "schema_migrations"."version" FROM "schema_migrations" ORDER BY "schema_migrations"."version" ASC /*application='SocialMediaDashboard'*/[0m
+[dotenv] Set [36mDB_HOST[0m, [36mDB_PASSWORD[0m, [36mDB_USERNAME[0m, [36mFRONTEND_URL[0m, [36mGITHUB_CLIENT_ID[0m, [36mGITHUB_CLIENT_SECRET[0m, [36mGOOGLE_CLIENT_ID[0m, [36mGOOGLE_CLIENT_SECRET[0m, [36mINSTAGRAM_CLIENT_ID[0m, [36mINSTAGRAM_CLIENT_SECRET[0m, [36mINSTAGRAM_REDIRECT_URI[0m, [36mTIKTOK_CLIENT_KEY[0m, [36mTIKTOK_CLIENT_SECRET[0m, [36mTIKTOK_REDIRECT_URI[0m, [36mTWITCH_CLIENT_ID[0m, [36mTWITCH_CLIENT_SECRET[0m
+[dotenv] Loaded [33m.env[0m
+Generating image variants require the image_processing gem. Please add `gem "image_processing", "~> 1.2"` to your Gemfile or set `config.active_storage.variant_processor = :disabled`.
+Started GET "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:44:46 +0100
+Processing by Api::V1::SessionsController#show as HTML
+Filter chain halted as :authenticate_user! rendered or redirected
+Completed 401 Unauthorized in 1ms (Views: 0.3ms | ActiveRecord: 0.0ms (0 queries, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:44:56 +0100
+Processing by Api::V1::SessionsController#show as HTML
+Filter chain halted as :authenticate_user! rendered or redirected
+Completed 401 Unauthorized in 1ms (Views: 0.1ms | ActiveRecord: 0.0ms (0 queries, 0 cached) | GC: 0.0ms)
+
+
+Started POST "/api/v1/registrations" for 127.0.0.1 at 2026-12-11 22:45:04 +0100
+Processing by Api::V1::RegistrationsController#create as HTML
+  Parameters: {"user" => {"name" => "Claude Test", "email" => "[FILTERED]", "password" => "[FILTERED]"}, "registration" => {"user" => {"name" => "Claude Test", "email" => "[FILTERED]", "password" => "[FILTERED]"}}}
+  [1m[36mTRANSACTION (0.3ms)[0m  [1m[35mBEGIN /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+  [1m[36mUser Exists? (2.9ms)[0m  [1m[34mSELECT 1 AS one FROM "users" WHERE "users"."email" = 'claude-test@example.test' LIMIT 1 /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+  [1m[36mUser Create (0.3ms)[0m  [1m[32mINSERT INTO "users" ("name", "username", "email", "created_at", "updated_at", "password_digest") VALUES ('Claude Test', NULL, 'claude-test@example.test', '2026-12-11 21:45:04.959652', '2026-12-11 21:45:04.959652', '$2a$12$Xp/xeRbEep0f054SGWMBxe0NuZsavwGlQqXGcfoVzatXPvt2gI6ke') RETURNING "id" /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+  [1m[36mTRANSACTION (0.4ms)[0m  [1m[35mCOMMIT /*action='create',application='SocialMediaDashboard',controller='registrations'*/[0m
+  ↳ app/controllers/api/v1/registrations_controller.rb:6:in 'Api::V1::RegistrationsController#create'
+Completed 201 Created in 204ms (Views: 0.1ms | ActiveRecord: 3.9ms (2 queries, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/dashboard?days=30" for 127.0.0.1 at 2026-12-11 22:45:05 +0100
+Processing by Api::V1::DashboardController#index as HTML
+  Parameters: {"days" => "30"}
+  [1m[36mUser Load (0.4ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 4 LIMIT 1 /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+  [1m[36mAccount Load (0.5ms)[0m  [1m[34mSELECT "accounts".* FROM "accounts" WHERE "accounts"."user_id" = 4 ORDER BY "accounts"."created_at" ASC /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+Completed 200 OK in 5ms (Views: 0.1ms | ActiveRecord: 0.8ms (2 queries, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:46:08 +0100
+Processing by Api::V1::SessionsController#show as HTML
+  [1m[36mUser Load (0.8ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 4 LIMIT 1 /*action='show',application='SocialMediaDashboard',controller='sessions'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+Completed 200 OK in 5ms (Views: 0.3ms | ActiveRecord: 0.8ms (1 query, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:46:08 +0100
+Processing by Api::V1::SessionsController#show as HTML
+  [1m[36mUser Load (0.5ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 3 LIMIT 1 /*action='show',application='SocialMediaDashboard',controller='sessions'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+Completed 200 OK in 4ms (Views: 0.2ms | ActiveRecord: 0.5ms (1 query, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/dashboard?days=30" for 127.0.0.1 at 2026-12-11 22:46:08 +0100
+Processing by Api::V1::DashboardController#index as HTML
+  Parameters: {"days" => "30"}
+  [1m[36mUser Load (0.5ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 4 LIMIT 1 /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+  [1m[36mAccount Load (0.5ms)[0m  [1m[34mSELECT "accounts".* FROM "accounts" WHERE "accounts"."user_id" = 4 ORDER BY "accounts"."created_at" ASC /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+Completed 200 OK in 7ms (Views: 0.2ms | ActiveRecord: 0.9ms (2 queries, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/dashboard?days=30" for 127.0.0.1 at 2026-12-11 22:46:09 +0100
+Processing by Api::V1::DashboardController#index as HTML
+  Parameters: {"days" => "30"}
+  [1m[36mUser Load (0.6ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 3 LIMIT 1 /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+  [1m[36mAccount Load (0.8ms)[0m  [1m[34mSELECT "accounts".* FROM "accounts" WHERE "accounts"."user_id" = 3 ORDER BY "accounts"."created_at" ASC /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+Completed 200 OK in 10ms (Views: 0.2ms | ActiveRecord: 1.4ms (2 queries, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/session" for 127.0.0.1 at 2026-12-11 22:48:40 +0100
+Processing by Api::V1::SessionsController#show as HTML
+  [1m[36mUser Load (0.3ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 3 LIMIT 1 /*action='show',application='SocialMediaDashboard',controller='sessions'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+Completed 200 OK in 14ms (Views: 0.1ms | ActiveRecord: 2.9ms (1 query, 0 cached) | GC: 0.0ms)
+
+
+Started GET "/api/v1/dashboard?days=30" for 127.0.0.1 at 2026-12-11 22:48:40 +0100
+Processing by Api::V1::DashboardController#index as HTML
+  Parameters: {"days" => "30"}
+  [1m[36mUser Load (0.5ms)[0m  [1m[34mSELECT "users".* FROM "users" WHERE "users"."id" = 3 LIMIT 1 /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/application_controller.rb:13:in 'ApplicationController#current_user'
+  [1m[36mAccount Load (0.6ms)[0m  [1m[34mSELECT "accounts".* FROM "accounts" WHERE "accounts"."user_id" = 3 ORDER BY "accounts"."created_at" ASC /*action='index',application='SocialMediaDashboard',controller='dashboard'*/[0m
+  ↳ app/controllers/api/v1/dashboard_controller.rb:9:in 'Enumerable#map'
+Completed 200 OK in 19ms (Views: 0.3ms | ActiveRecord: 2.8ms (2 queries, 0 cached) | GC: 0.0ms)
+
+
