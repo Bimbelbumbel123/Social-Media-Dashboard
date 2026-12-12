@@ -54,6 +54,26 @@ class AccountSyncTest < ActiveSupport::TestCase
     assert account.token_expires_at > 50.minutes.from_now
   end
 
+  test "refreshes an expired github token and keeps the rotated refresh token" do
+    account = create_account(@user, "github", refresh_token: "ghr-old", token_expires_at: 1.minute.ago)
+    stub_http do |stubs|
+      stubs.post("/login/oauth/access_token") do |env|
+        assert_includes env.body, "refresh_token=ghr-old"
+        assert_equal "application/json", env.request_headers["Accept"]
+        json_response(access_token: "gh-new", refresh_token: "ghr-new", expires_in: 28_800)
+      end
+      stubs.get("/user") do |env|
+        assert_equal "Bearer gh-new", env.request_headers["Authorization"]
+        json_response(login: "octo", followers: 2, public_repos: 1)
+      end
+      assert AccountSync.new(account).call
+    end
+    account.reload
+    assert_equal "gh-new", account.access_token
+    assert_equal "ghr-new", account.refresh_token
+    assert account.token_expires_at > 7.hours.from_now
+  end
+
   test "does not try to refresh an instagram system user token" do
     account = create_account(@user, "instagram", platform_user_id: "1784")
     stub_http do |stubs|

@@ -16,7 +16,7 @@ class TokenRefresher
     case @account.platform_key
     # Instagram (unified login) uses business integration system user tokens,
     # which do not expire, so there is nothing to refresh.
-    when "youtube", "twitch", "tiktok"
+    when "youtube", "twitch", "tiktok", "github"
       @account.refresh_token.present? && @account.token_expires_soon?
     else false
     end
@@ -27,6 +27,7 @@ class TokenRefresher
     when "youtube" then refresh_google
     when "twitch" then refresh_twitch
     when "tiktok" then refresh_tiktok
+    when "github" then refresh_github
     end
   end
 
@@ -57,6 +58,19 @@ class TokenRefresher
       refresh_token: @account.refresh_token,
       grant_type: "refresh_token"
     }).body
+    store(data)
+  end
+
+  # Only for OAuth apps with expiring user tokens (valid for 8 hours). GitHub
+  # answers form-encoded unless JSON is requested.
+  def refresh_github
+    data = Http.connection("https://github.com", headers: { "Accept" => "application/json" })
+               .post("login/oauth/access_token", {
+                 client_id: ENV["GITHUB_CLIENT_ID"],
+                 client_secret: ENV["GITHUB_CLIENT_SECRET"],
+                 refresh_token: @account.refresh_token,
+                 grant_type: "refresh_token"
+               }).body
     store(data)
   end
 
