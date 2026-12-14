@@ -163,7 +163,9 @@ GEM
       net-smtp
     marcel (1.2.1)
     mini_mime (1.1.5)
-    minitest (5.25.4)
+    minitest (6.1.0)
+      drb (~> 2.0)
+      prism (>= 1.5, < 3)
     msgpack (1.8.7)
     multi_xml (0.9.1)
       bigdecimal (>= 3.1, < 5)
@@ -445,7 +447,7 @@ DEPENDENCIES
   faraday
   foreman
   kamal
-  minitest (~> 5.25)
+  minitest (~> 6.1)
   omniauth
   omniauth-github
   omniauth-google-oauth2

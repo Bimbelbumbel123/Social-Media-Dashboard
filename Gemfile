@@ -50,7 +50,7 @@ end
 
 group :test do
   # Rails 8.0's test runner is not compatible with Minitest 6 yet
-  gem "minitest", "~> 5.25"
+  gem "minitest", "~> 6.1"
 end
 gem "sprockets-rails", "~> 3.5"
 
