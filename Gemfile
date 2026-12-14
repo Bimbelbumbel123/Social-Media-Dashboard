@@ -54,7 +54,7 @@ group :test do
 end
 gem "sprockets-rails", "~> 3.5"
 
-gem "tailwindcss-rails", "~> 4.4"
+gem "tailwindcss-rails", "~> 4.7"
 
 # Authentication for the platforms
 gem "omniauth"
